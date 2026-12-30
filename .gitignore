@@ -1,0 +1,91 @@
+# ==============================================================================
+# CARMEN Monorepo (.gitignore)
+# Mencakup stack frontend (Next.js/Node) dan backend (Laravel/PHP + Python)
+# ==============================================================================
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+auth.json
+
+# Database Dumps & Local DB Files
+*.sql
+*.sqlite
+*.sqlite3
+*.db
+*.bak
+backend/database/backups/
+
+# Dependencies
+node_modules/
+**/node_modules/
+vendor/
+**/vendor/
+venv/
+.venv/
+env/
+**/venv/
+**/.venv/
+
+# Frontend (Next.js / TypeScript) Build & Cache
+.next/
+frontend/.next/
+frontend/out/
+*.tsbuildinfo
+.eslintcache
+
+# Backend (Laravel / PHP) Build, Cache, Storage & Uploads
+backend/public/build/
+backend/public/hot
+backend/public/storage
+backend/public/uploads/
+backend/bootstrap/cache/*.php
+backend/storage/*.key
+backend/storage/pail/
+backend/storage/logs/*.log
+backend/storage/app/*
+!backend/storage/app/.gitignore
+backend/storage/app/public/
+backend/storage/app/private/
+backend/storage/framework/cache/data/*
+backend/storage/framework/sessions/*
+backend/storage/framework/testing/*
+backend/storage/framework/views/*
+!backend/storage/framework/**/.gitignore
+.phpunit.cache/
+.phpunit.result.cache
+.phpactor.json
+Homestead.json
+Homestead.yaml
+
+# Python (Excel & QR Generator)
+**/__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Logs
+*.log
+logs/
+frontend/logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.fleet/
+.nova/
+.zed/
