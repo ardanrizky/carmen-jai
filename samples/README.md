@@ -8,3 +8,4 @@ Folder ini digunakan untuk menampung file contoh lokal secara sementara selama p
 - Backup atau potongan data uji database (`.sql`)
 
 > **Keamanan Data:** Seluruh file selain `README.md` (termasuk semua file `.sql`, `.xlsx`, `.xls`, `.csv`, dan `.pdf`) di dalam `samples/` otomatis diabaikan oleh `.gitignore` di root monorepo agar data operasional PT JAI tidak pernah ikut ter-commit atau ter-push ke GitHub.
+

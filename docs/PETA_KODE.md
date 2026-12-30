@@ -30,3 +30,4 @@ Kamus cepat pencarian file untuk setiap modul/menu pada aplikasi **CARMEN** di m
 - **API Client & Helper Frontend:** `frontend/lib/api.ts`, `frontend/lib/permissions.ts`, `frontend/lib/formatters.ts`, `frontend/app/globals.css`.
 - **Routing Backend & Auth Middleware:** `backend/routes/web.php`, `backend/routes/api.php`, `backend/bootstrap/app.php`.
 - **Seeder Master Operasional:** `backend/database/seeders/ProductionMasterDataSeeder.php` dan JSON di `backend/database/data/master_operational/`.
+
