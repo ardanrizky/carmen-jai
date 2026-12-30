@@ -89,3 +89,13 @@ Thumbs.db
 .fleet/
 .nova/
 .zed/
+
+# Samples & Data Uji Sementara (agar dokumen dan data kantor tidak ter-push)
+samples/*
+!samples/README.md
+samples/**/*.sql
+samples/**/*.xlsx
+samples/**/*.xls
+samples/**/*.csv
+samples/**/*.pdf
+

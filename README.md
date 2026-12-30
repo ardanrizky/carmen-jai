@@ -8,8 +8,10 @@ Monorepo ini menggabungkan aplikasi **CARMEN** (PT JAI) dari repositori terpisah
 carmen-JAI/
 ├── frontend/   # Aplikasi web Next.js 14 (React 18, TypeScript) + static export
 ├── backend/    # REST API Laravel 11 (PHP 8.2+) + generator Excel/QR Python 3.10+
-├── docs/       # Dokumentasi teknis & laporan audit
-├── .gitignore  # Aturan ignore gabungan (Node/Next.js, Laravel/PHP, Python, env, storage)
+├── docs/       # Dokumentasi teknis, peta kode, & laporan audit awal
+├── scripts/    # Script bantu pengembangan lokal (Windows PowerShell)
+├── samples/    # Folder contoh file Excel rapor, master data, & uji sementara (di-ignore Git)
+├── .gitignore  # Aturan ignore gabungan (Node/Next.js, Laravel/PHP, Python, env, storage, samples)
 └── README.md
 ```
 
@@ -72,6 +74,15 @@ npm run dev
 
 Frontend dev server berjalan di `http://localhost:3001` (atau sesuai `NEXT_PUBLIC_BASE_PATH`), terhubung ke backend di `http://127.0.0.1:8000`.
 
+### Menjalankan Cepat dengan Script Helper
+Setelah `.env`, `.env.local`, dan dependency terpasang, jalankan backend dan frontend sekaligus dari root monorepo:
+```powershell
+.\scripts\dev-local.ps1
+```
+
 ## Dokumentasi
 
+- Peta kode cepat (menu -> frontend -> controller/service -> tabel DB): [docs/PETA_KODE.md](docs/PETA_KODE.md)
 - Laporan audit awal & pelacakan akar masalah: [docs/AUDIT_AWAL.md](docs/AUDIT_AWAL.md)
+- Panduan folder contoh sementara: [samples/README.md](samples/README.md)
+
