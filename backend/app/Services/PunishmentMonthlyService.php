@@ -433,6 +433,7 @@ class PunishmentMonthlyService
             'komplain_pagi' => $pagiCount,
             'komplain_malam' => $malamCount,
             'jenis_komplain' => $jenisSummary,
+            'ringkasan_jenis' => $jenisSummary,
             'pengurangan_poin_pagi' => $punishPagi,
             'pengurangan_poin_malam' => $punishMalam,
             'score_performance' => $score,
@@ -597,20 +598,44 @@ class PunishmentMonthlyService
             }
         }
 
+        $tidakMencapaiCount = max(0, $totalShifts - $mencapaiCount);
         $persenMencapai = $totalShifts > 0 ? round(($mencapaiCount / $totalShifts) * 100.0, 2) : 0.0;
         $scorePerf = $totalShifts > 0 ? $this->scorePerformanceKalori($persenMencapai) : 0.0;
+        $formattedPersen = $totalShifts > 0 ? sprintf('%.2f%%', $persenMencapai) : '-';
+
+        $pelanggaranData = [
+            'minus_tidak_berturut' => $kat1Dict,
+            'minus_2_berturut' => $kat2Dict,
+            'minus_berikutnya' => $kat3Dict,
+            'minus_sidak' => $kat4Dict,
+            'kategori_1' => $kat1Dict,
+            'kategori_2' => $kat2Dict,
+            'kategori_3' => $kat3Dict,
+            'kategori_4' => $kat4Dict,
+            'total_pengurangan_poin_pagi' => $totalPunishPagi,
+            'total_pengurangan_poin_malam' => $totalPunishMalam,
+        ];
+
+        $pencapaianData = [
+            'jumlah_mencapai' => $mencapaiCount,
+            'jumlah_tidak_mencapai' => $tidakMencapaiCount,
+            'jumlah_pengiriman' => $totalShifts,
+            'persentase' => $persenMencapai,
+            'formatted_persen' => $formattedPersen,
+            'score_performance' => $scorePerf,
+            'has_data' => $totalShifts > 0,
+            // Kompatibilitas key lama
+            'mencapai_count' => $mencapaiCount,
+            'persentase_mencapai' => $persenMencapai,
+        ];
 
         return [
-            'pencapaian' => [
-                'persentase_mencapai' => $persenMencapai,
-                'score_performance' => $scorePerf,
-                'mencapai_count' => $mencapaiCount,
-                'jumlah_pengiriman' => $totalShifts,
-                'has_data' => $totalShifts > 0,
-            ],
+            'pelanggaran' => $pelanggaranData,
+            'pencapaian' => $pencapaianData,
             'pengurangan_poin_pagi' => $totalPunishPagi,
             'pengurangan_poin_malam' => $totalPunishMalam,
             'score_performance' => $scorePerf,
+            // Kompatibilitas top-level key lama
             'minus_tidak_berturut' => $kat1Dict,
             'minus_2_berturut' => $kat2Dict,
             'minus_berikutnya' => $kat3Dict,

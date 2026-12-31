@@ -53,6 +53,10 @@ class PerformanceMonthlyController extends Controller
             ->where('periode_selesai', $endDate)
             ->first();
 
+        if ($existingReport) {
+            $data['status'] = strtolower((string)$existingReport->status);
+        }
+
         $data['existing_report'] = $existingReport ? [
             'id' => $existingReport->id,
             'status' => $existingReport->status,
@@ -212,8 +216,10 @@ class PerformanceMonthlyController extends Controller
                 'total_score' => $c['total_score'] !== null ? (float)$c['total_score'] : null,
                 'grade' => $c['grade'] ?? null,
                 'action' => $c['action'] ?? null,
-                'score_bulan_lalu' => isset($c['periode_lalu']['total_score']) ? (float)$c['periode_lalu']['total_score'] : null,
-                'grade_bulan_lalu' => $c['periode_lalu']['grade'] ?? null,
+                'score_bulan_lalu' => isset($c['periode_lalu']['total_score'])
+                    ? (float)$c['periode_lalu']['total_score']
+                    : (isset($c['score_bulan_lalu']) ? (float)$c['score_bulan_lalu'] : null),
+                'grade_bulan_lalu' => $c['periode_lalu']['grade'] ?? ($c['grade_bulan_lalu'] ?? null),
                 'previous_data_json' => json_encode($c['periode_lalu'] ?? []),
                 'raw_data_json' => json_encode($c, JSON_UNESCAPED_UNICODE),
             ]);
@@ -312,8 +318,10 @@ class PerformanceMonthlyController extends Controller
                 'total_score' => $c['total_score'] !== null ? (float)$c['total_score'] : null,
                 'grade' => $c['grade'] ?? null,
                 'action' => $c['action'] ?? null,
-                'score_bulan_lalu' => isset($c['periode_lalu']['total_score']) ? (float)$c['periode_lalu']['total_score'] : null,
-                'grade_bulan_lalu' => $c['periode_lalu']['grade'] ?? null,
+                'score_bulan_lalu' => isset($c['periode_lalu']['total_score'])
+                    ? (float)$c['periode_lalu']['total_score']
+                    : (isset($c['score_bulan_lalu']) ? (float)$c['score_bulan_lalu'] : null),
+                'grade_bulan_lalu' => $c['periode_lalu']['grade'] ?? ($c['grade_bulan_lalu'] ?? null),
                 'previous_data_json' => json_encode($c['periode_lalu'] ?? []),
                 'raw_data_json' => json_encode($c, JSON_UNESCAPED_UNICODE),
             ]);

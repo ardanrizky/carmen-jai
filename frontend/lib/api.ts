@@ -2779,6 +2779,8 @@ export interface PerformanceCateringItem {
     has_data?: boolean;
   };
   perubahan_subtotal?: number | null;
+  score_bulan_lalu?: number | null;
+  grade_bulan_lalu?: string | null;
 }
 
 export interface PerformanceReportSummary {

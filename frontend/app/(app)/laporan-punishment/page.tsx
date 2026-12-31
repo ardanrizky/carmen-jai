@@ -206,6 +206,7 @@ export default function LaporanPunishmentPage() {
   const historyButtonRef = useRef<HTMLButtonElement>(null);
   const finalizeButtonRef = useRef<HTMLButtonElement>(null);
   const recalculateButtonRef = useRef<HTMLButtonElement>(null);
+  const loadedPeriodRef = useRef<string>("");
 
   // Modal a11y hooks (Focus trap, Esc key, restore focus)
   const historyModalRef = useModalA11y<HTMLDivElement>({
@@ -314,9 +315,13 @@ export default function LaporanPunishmentPage() {
         setSelectedReport(null);
       }
 
-      // Initialize ordersMap from preview caterings
+      // Initialize ordersMap from preview caterings (reset jika berpindah periode, dan jangan timpa data backend dengan 'belum_dinilai')
+      const periodKey = `${start}_${end}`;
+      const isSamePeriod = loadedPeriodRef.current === periodKey;
+      loadedPeriodRef.current = periodKey;
+
       setOrdersMap((prev) => {
-        const next = { ...prev };
+        const next = isSamePeriod ? { ...prev } : {};
         (res.caterings || []).forEach((c: any) => {
           if (c?.catering_id) {
             const ordSrc = c.order_source;
@@ -324,11 +329,23 @@ export default function LaporanPunishmentPage() {
               (ordSrc?.source_type === "daily_order" && ordSrc?.is_complete) ||
               (ordSrc?.source_type === "catering_order_quota" && ordSrc?.status === "confirmed") ||
               ordSrc?.source_type === "historical_final_snapshot";
-            if (isConfirmed || !next[c.catering_id]) {
+            const existing = next[c.catering_id];
+            const prevKondisi = isSamePeriod ? existing?.kondisi : undefined;
+            const resolvedKondisi =
+              prevKondisi && prevKondisi !== "belum_dinilai"
+                ? prevKondisi
+                : c.kebersihan_kondisi || "belum_dinilai";
+
+            if (isConfirmed || !existing) {
               next[c.catering_id] = {
                 pagi: ordSrc?.order_pagi ?? c.order_pagi ?? c.jumlah_order_pagi ?? 0,
                 malam: ordSrc?.order_malam ?? c.order_malam ?? c.jumlah_order_malam ?? 0,
-                kondisi: next[c.catering_id]?.kondisi || c.kebersihan_kondisi || "belum_dinilai",
+                kondisi: resolvedKondisi,
+              };
+            } else if (existing.kondisi === "belum_dinilai" && c.kebersihan_kondisi && c.kebersihan_kondisi !== "belum_dinilai") {
+              next[c.catering_id] = {
+                ...existing,
+                kondisi: c.kebersihan_kondisi,
               };
             }
           }
@@ -601,12 +618,20 @@ export default function LaporanPunishmentPage() {
         setPreviewData(detail.snapshot);
       }
 
+      loadedPeriodRef.current = `${detail.periode_mulai}_${detail.periode_selesai}`;
+      const snapshotCats = detail.snapshot?.caterings || [];
       const ordMap: Record<number, { pagi: number; malam: number; kondisi: string }> = {};
       (detail.caterings_order || []).forEach((o) => {
+        const snapCat = snapshotCats.find((sc: any) => sc?.catering_id === o.catering_id);
+        const snapKondisi = snapCat?.kebersihan_kondisi;
+        const resolvedKondisi =
+          o.kebersihan_kondisi && o.kebersihan_kondisi !== "belum_dinilai"
+            ? o.kebersihan_kondisi
+            : snapKondisi || "belum_dinilai";
         ordMap[o.catering_id] = {
           pagi: o.jumlah_order_pagi,
           malam: o.jumlah_order_malam,
-          kondisi: o.kebersihan_kondisi || "bersih",
+          kondisi: resolvedKondisi,
         };
       });
       setOrdersMap(ordMap);
@@ -3269,7 +3294,7 @@ export default function LaporanPunishmentPage() {
                           <td style={{ padding: "12px 10px", textAlign: "center", color: "#64748b" }}>{i + 1}</td>
                           <td style={{ padding: "12px 14px", textAlign: "left", fontWeight: 600, color: "#0f172a" }}>{c?.catering_nama ?? "-"}</td>
                           <td style={{ padding: "12px 12px", textAlign: "center", fontWeight: 700 }}>{k?.jumlah_komplain ?? 0}</td>
-                          <td style={{ padding: "12px 16px", textAlign: "left", fontSize: 13.5, color: "#334155" }}>{k?.ringkasan_jenis || "-"}</td>
+                          <td style={{ padding: "12px 16px", textAlign: "left", fontSize: 13.5, color: "#334155" }}>{k?.ringkasan_jenis || k?.jenis_komplain || "-"}</td>
                           <td style={{ padding: "12px 12px", textAlign: "right", color: k?.pengurangan_poin_pagi && k.pengurangan_poin_pagi > 0 ? "#dc2626" : "inherit" }}>
                             {k?.pengurangan_poin_pagi && k.pengurangan_poin_pagi > 0 ? k.pengurangan_poin_pagi : "-"}
                           </td>

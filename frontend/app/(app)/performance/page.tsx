@@ -138,6 +138,31 @@ export default function PerformancePage() {
     );
   }, [previewData, searchQuery]);
 
+  // Fallback defensif rata-rata kartu ringkasan apabila payload summary belum tersedia
+  const summaryStats = useMemo(() => {
+    const rows = previewData?.caterings ?? [];
+    const summarySubtotal = previewData?.summary?.rata_rata_subtotal_5;
+    const avgSubtotal =
+      summarySubtotal !== null && summarySubtotal !== undefined
+        ? summarySubtotal
+        : rows.length > 0
+          ? rows.reduce((acc, c) => acc + Number(c.subtotal_5_komponen ?? 0), 0) / rows.length
+          : null;
+
+    const summaryTotal = previewData?.summary?.rata_rata_total;
+    const allHaveTotal =
+      rows.length > 0 &&
+      rows.every((c) => c.total_score !== null && c.total_score !== undefined);
+    const avgTotal =
+      summaryTotal !== null && summaryTotal !== undefined
+        ? summaryTotal
+        : previewData?.is_complete && allHaveTotal
+          ? rows.reduce((acc, c) => acc + Number(c.total_score ?? 0), 0) / rows.length
+          : null;
+
+    return { avgSubtotal, avgTotal };
+  }, [previewData]);
+
   // Handler: Finalisasi Laporan Performance
   const handleFinalizeReport = async (reportId: number) => {
     if (previewData?.audit_completeness && !previewData.audit_completeness.is_complete) {
@@ -644,19 +669,19 @@ export default function PerformancePage() {
           }}
         >
           <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text-muted, #64748b)", marginBottom: 4 }}>
-            {previewData?.summary?.rata_rata_total !== null && previewData?.summary?.rata_rata_total !== undefined
+            {summaryStats.avgTotal !== null
               ? "RATA-RATA TOTAL SKOR"
               : "RATA-RATA SUBTOTAL SEMENTARA"}
           </div>
           <div style={{ fontSize: 24, fontWeight: 700, color: "var(--text, #0f172a)" }}>
-            {previewData?.summary?.rata_rata_total !== null && previewData?.summary?.rata_rata_total !== undefined ? (
+            {summaryStats.avgTotal !== null ? (
               <>
-                {previewData.summary.rata_rata_total.toFixed(1)}
+                {summaryStats.avgTotal.toFixed(1)}
                 <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-muted, #64748b)" }}> / 100</span>
               </>
             ) : (
               <>
-                {previewData?.summary?.rata_rata_subtotal_5?.toFixed(1) ?? "-"}
+                {summaryStats.avgSubtotal !== null ? summaryStats.avgSubtotal.toFixed(1) : "-"}
                 <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-muted, #64748b)" }}> / 90</span>
               </>
             )}
@@ -664,11 +689,11 @@ export default function PerformancePage() {
           <div
             style={{
               fontSize: 11.5,
-              color: previewData?.summary?.rata_rata_total !== null && previewData?.summary?.rata_rata_total !== undefined ? "#16a34a" : "#ca8a04",
+              color: summaryStats.avgTotal !== null ? "#16a34a" : "#ca8a04",
               marginTop: 4,
             }}
           >
-            {previewData?.summary?.rata_rata_total !== null && previewData?.summary?.rata_rata_total !== undefined
+            {summaryStats.avgTotal !== null
               ? "6 Komponen Lengkap"
               : "5 Komponen (tanpa Kebersihan)"}
           </div>
@@ -953,16 +978,41 @@ export default function PerformancePage() {
                     </td>
 
                     {/* Total Bulan Lalu */}
-                    <td style={{ padding: "10px 10px", textAlign: "center", color: "var(--text-muted, #94a3b8)", fontStyle: "italic" }}>
-                      {c.periode_lalu?.total_score !== null && c.periode_lalu?.total_score !== undefined
-                        ? c.periode_lalu.total_score
-                        : "Belum tersedia"}
-                    </td>
+                    {(() => {
+                      const prevScore = c.periode_lalu?.total_score ?? c.score_bulan_lalu;
+                      const hasPrevScore = prevScore !== null && prevScore !== undefined;
+                      return (
+                        <td
+                          style={{
+                            padding: "10px 10px",
+                            textAlign: "center",
+                            fontWeight: hasPrevScore ? 600 : 400,
+                            color: hasPrevScore ? "var(--text, #0f172a)" : "var(--text-muted, #94a3b8)",
+                            fontStyle: hasPrevScore ? "normal" : "italic",
+                          }}
+                        >
+                          {hasPrevScore ? Number(prevScore).toFixed(1) : "Belum tersedia"}
+                        </td>
+                      );
+                    })()}
 
                     {/* Grade Bulan Lalu */}
-                    <td style={{ padding: "10px 10px", textAlign: "center", color: "var(--text-muted, #94a3b8)", fontStyle: "italic" }}>
-                      {c.periode_lalu?.grade || "-"}
-                    </td>
+                    {(() => {
+                      const prevGrade = c.periode_lalu?.grade || c.grade_bulan_lalu || null;
+                      return (
+                        <td
+                          style={{
+                            padding: "10px 10px",
+                            textAlign: "center",
+                            fontWeight: prevGrade ? 700 : 400,
+                            color: prevGrade ? "var(--text, #0f172a)" : "var(--text-muted, #94a3b8)",
+                            fontStyle: prevGrade ? "normal" : "italic",
+                          }}
+                        >
+                          {prevGrade || "-"}
+                        </td>
+                      );
+                    })()}
 
                     {/* Action */}
                     <td style={{ padding: "10px 12px", textAlign: "center" }}>
@@ -1175,9 +1225,15 @@ export default function PerformancePage() {
                 <div style={{ fontSize: 12, color: "var(--text-muted, #64748b)", fontWeight: 600 }}>
                   TOTAL RESMI &amp; GRADE
                 </div>
-                <div style={{ fontSize: 14, fontWeight: 600, color: "#ca8a04", fontStyle: "italic" }}>
-                  Belum lengkap (Finalisasi Diblokir)
-                </div>
+                {detailVendor.total_score !== null && detailVendor.total_score !== undefined ? (
+                  <div style={{ fontSize: 18, fontWeight: 700, color: "var(--primary, #2563eb)" }}>
+                    {detailVendor.total_score.toFixed(1)} / 100 (Grade {detailVendor.grade || "-"})
+                  </div>
+                ) : (
+                  <div style={{ fontSize: 14, fontWeight: 600, color: "#ca8a04", fontStyle: "italic" }}>
+                    Belum lengkap (Finalisasi Diblokir)
+                  </div>
+                )}
               </div>
             </div>
 

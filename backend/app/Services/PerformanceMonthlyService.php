@@ -527,30 +527,101 @@ class PerformanceMonthlyService
         $prevReport = LaporanPerformanceBulanan::whereDate('periode_mulai', $prevStart)
             ->whereDate('periode_selesai', $prevEnd)
             ->where('status', 'final')
+            ->orderByDesc('id')
             ->first();
 
         $prevScores = [];
+        $prevDetailsMap = [];
         if ($prevReport) {
-            foreach ($prevReport->items as $it) {
+            $prevItems = LaporanPerformanceItem::where('laporan_id', $prevReport->id)->get();
+            foreach ($prevItems as $it) {
+                $prevTotal = $it->total_score !== null ? (float)$it->total_score : null;
                 $prevScores[$it->catering_id] = [
-                    'score' => $it->total_score,
+                    'score' => $prevTotal,
                     'grade' => $it->grade,
+                ];
+                $prevDetailsMap[$it->catering_id] = [
+                    'score_terlambat' => $it->score_terlambat !== null ? (float)$it->score_terlambat : null,
+                    'score_kelayakan' => $it->score_kelayakan !== null ? (float)$it->score_kelayakan : null,
+                    'score_kalori' => $it->score_kalori !== null ? (float)$it->score_kalori : null,
+                    'score_komplain' => $it->score_komplain !== null ? (float)$it->score_komplain : null,
+                    'score_audit' => $it->score_audit !== null ? (float)$it->score_audit : null,
+                    'score_kebersihan' => $it->score_kebersihan !== null ? (float)$it->score_kebersihan : null,
+                    'subtotal_5_komponen' => $it->subtotal_5_komponen !== null ? (float)$it->subtotal_5_komponen : null,
+                    'total_score' => $prevTotal,
+                    'grade' => $it->grade,
+                    'action' => $it->action,
+                    'has_data' => true,
                 ];
             }
         }
 
         $cateringsData = [];
         $allComplete = true;
+        $missingComponentsAll = [];
+        $subtotal5List = [];
+        $totalScoreList = [];
+        $gradeCounts = ['A' => 0, 'B' => 0, 'C' => 0, 'D' => 0];
 
         foreach ($caterings as $c) {
             $single = $this->hitungPerformanceCateringSingle($c, $startDate, $endDate);
             if (!$single['is_complete']) {
                 $allComplete = false;
+                foreach ($single['missing_components'] ?? [] as $mc) {
+                    if (!in_array($mc, $missingComponentsAll, true)) {
+                        $missingComponentsAll[] = $mc;
+                    }
+                }
             }
 
+            $subtotal5List[] = (float)($single['subtotal_5_komponen'] ?? 0.0);
+            if ($single['total_score'] !== null) {
+                $totalScoreList[] = (float)$single['total_score'];
+            }
+            if (!empty($single['grade']) && isset($gradeCounts[$single['grade']])) {
+                $gradeCounts[$single['grade']]++;
+            }
+
+            $prevData = $prevDetailsMap[$c->id] ?? [
+                'score_terlambat' => null,
+                'score_kelayakan' => null,
+                'score_kalori' => null,
+                'score_komplain' => null,
+                'score_audit' => null,
+                'score_kebersihan' => null,
+                'subtotal_5_komponen' => null,
+                'total_score' => null,
+                'grade' => null,
+                'action' => null,
+                'has_data' => false,
+            ];
+
+            $single['periode_lalu'] = $prevData;
+            $single['perubahan_subtotal'] = ($prevData['subtotal_5_komponen'] !== null)
+                ? round((float)$single['subtotal_5_komponen'] - (float)$prevData['subtotal_5_komponen'], 2)
+                : null;
+            // Kompatibilitas key lama untuk consumer/snapshot terdahulu
             $single['score_bulan_lalu'] = $prevScores[$c->id]['score'] ?? null;
             $single['grade_bulan_lalu'] = $prevScores[$c->id]['grade'] ?? null;
             $cateringsData[] = $single;
+        }
+
+        $totalCount = count($cateringsData);
+        $rataRataSubtotal5 = $totalCount > 0
+            ? round(array_sum($subtotal5List) / $totalCount, 2)
+            : 0.0;
+        $rataRataTotal = ($allComplete && $totalCount > 0 && count($totalScoreList) === $totalCount)
+            ? round(array_sum($totalScoreList) / $totalCount, 2)
+            : null;
+
+        $finalizationBlocked = !$allComplete;
+        $finalizationBlockReason = '';
+        if ($finalizationBlocked) {
+            if (in_array('kebersihan', $missingComponentsAll, true)) {
+                $finalizationBlockReason = 'Penilaian Kebersihan Kantin dan Kedisiplinan belum lengkap (' . implode(', ', $missingComponentsAll) . '). Total skor dan grade resmi belum tersedia.';
+            } else {
+                $finalizationBlockReason = 'Komponen penilaian belum lengkap (' . implode(', ', $missingComponentsAll) . ').';
+            }
         }
 
         $auditCompleted = [];
@@ -590,6 +661,7 @@ class PerformanceMonthlyService
         $sDate = Carbon::parse($startDate);
         $eDate = Carbon::parse($endDate);
         $namaPeriode = sprintf('%d %s - %d %s %d', $sDate->day, $sDate->translatedFormat('F'), $eDate->day, $eDate->translatedFormat('F'), $eDate->year);
+        $namaPeriodeLalu = $this->formatPeriodeStr($prevStart, $prevEnd);
 
         return [
             'bulan_laporan' => $bulan,
@@ -597,8 +669,12 @@ class PerformanceMonthlyService
             'periode_mulai' => $startDate,
             'periode_selesai' => $endDate,
             'nama_periode' => $namaPeriode,
+            'periode_lalu_mulai' => $prevStart,
+            'periode_lalu_selesai' => $prevEnd,
+            'nama_periode_lalu' => $namaPeriodeLalu,
             'tanggal_dibuat' => $tanggalDibuat,
             'rule_version' => '2025_v1',
+            'status' => 'draft',
             'max_score' => 100,
             'weights' => [
                 'terlambat' => 30,
@@ -608,8 +684,20 @@ class PerformanceMonthlyService
                 'audit' => 10,
                 'kebersihan' => 10,
             ],
-            'total_caterings' => count($cateringsData),
+            'total_caterings' => $totalCount,
+            'summary' => [
+                'total_caterings_assessed' => $totalCount,
+                'rata_rata_subtotal_5' => $rataRataSubtotal5,
+                'rata_rata_total' => $rataRataTotal,
+                'total_grade_a' => $gradeCounts['A'],
+                'total_grade_b' => $gradeCounts['B'],
+                'total_grade_c' => $gradeCounts['C'],
+                'total_grade_d' => $gradeCounts['D'],
+            ],
             'is_complete' => $allComplete,
+            'missing_components' => $missingComponentsAll,
+            'finalization_blocked' => $finalizationBlocked,
+            'finalization_block_reason' => $finalizationBlockReason,
             'audit_completeness' => $auditCompleteness,
             'caterings' => $cateringsData,
         ];

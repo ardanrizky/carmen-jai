@@ -222,10 +222,10 @@ export function normalizePencapaianKalori(value: unknown): NormalizedPencapaianK
 
   const item = value as Record<string, unknown>;
 
-  const mencapai = safeNumber(item.jumlah_mencapai, 0);
-  const tidakMencapai = safeNumber(item.jumlah_tidak_mencapai, 0);
-  const pengiriman = safeNumber(item.jumlah_pengiriman, mencapai + tidakMencapai);
-  const persentase = safeNumber(item.persentase, 0);
+  const mencapai = safeNumber(item.jumlah_mencapai ?? item.mencapai_count, 0);
+  const pengiriman = safeNumber(item.jumlah_pengiriman, mencapai + safeNumber(item.jumlah_tidak_mencapai, 0));
+  const tidakMencapai = safeNumber(item.jumlah_tidak_mencapai, Math.max(0, pengiriman - mencapai));
+  const persentase = safeNumber(item.persentase ?? item.persentase_mencapai, 0);
   const score = safeNumber(item.score_performance, 0);
 
   let formattedPersen = "-";
@@ -279,36 +279,39 @@ export function normalizeCateringKalori(c: unknown): NormalizedKaloriData {
   const rawKalori = (obj.jumlah_kalori || obj.kalori || {}) as Record<string, unknown>;
   const rawPelanggaran = (rawKalori.pelanggaran || {}) as Record<string, unknown>;
 
-  // Normalisasi 4 kategori
+  // Normalisasi 4 kategori (mendukung struktur dalam pelanggaran maupun top-level snapshot lama)
   const k1 = normalizeMinusDetail(
-    rawPelanggaran.minus_tidak_berturut,
-    rawPelanggaran.kategori_1,
+    rawPelanggaran.minus_tidak_berturut ?? rawKalori.minus_tidak_berturut,
+    rawPelanggaran.kategori_1 ?? rawKalori.kategori_1,
     "TIDAK BERTURUT-TURUT"
   );
   const k2 = normalizeMinusDetail(
-    rawPelanggaran.minus_2_berturut,
-    rawPelanggaran.kategori_2,
+    rawPelanggaran.minus_2_berturut ?? rawKalori.minus_2_berturut,
+    rawPelanggaran.kategori_2 ?? rawKalori.kategori_2,
     "BERTURUT-TURUT (2x)"
   );
   const k3 = normalizeMinusDetail(
-    rawPelanggaran.minus_berikutnya,
-    rawPelanggaran.kategori_3,
+    rawPelanggaran.minus_berikutnya ?? rawKalori.minus_berikutnya,
+    rawPelanggaran.kategori_3 ?? rawKalori.kategori_3,
     "SETELAH 2 HARI BERTURUT-TURUT"
   );
   const k4 = normalizeMinusDetail(
-    rawPelanggaran.minus_sidak,
-    rawPelanggaran.kategori_4,
+    rawPelanggaran.minus_sidak ?? rawKalori.minus_sidak,
+    rawPelanggaran.kategori_4 ?? rawKalori.kategori_4,
     "BERTURUT-TURUT SAAT SIDAK"
   );
 
   const calcTotPagi = k1.pengurangan_poin_pagi + k2.pengurangan_poin_pagi + k3.pengurangan_poin_pagi + k4.pengurangan_poin_pagi;
   const calcTotMalam = k1.pengurangan_poin_malam + k2.pengurangan_poin_malam + k3.pengurangan_poin_malam + k4.pengurangan_poin_malam;
 
-  const totPagi = rawPelanggaran.total_pengurangan_poin_pagi !== undefined && rawPelanggaran.total_pengurangan_poin_pagi !== null
-    ? safeNumber(rawPelanggaran.total_pengurangan_poin_pagi, 0)
+  const rawTotPagi = rawPelanggaran.total_pengurangan_poin_pagi ?? rawKalori.pengurangan_poin_pagi;
+  const rawTotMalam = rawPelanggaran.total_pengurangan_poin_malam ?? rawKalori.pengurangan_poin_malam;
+
+  const totPagi = rawTotPagi !== undefined && rawTotPagi !== null
+    ? safeNumber(rawTotPagi, 0)
     : calcTotPagi;
-  const totMalam = rawPelanggaran.total_pengurangan_poin_malam !== undefined && rawPelanggaran.total_pengurangan_poin_malam !== null
-    ? safeNumber(rawPelanggaran.total_pengurangan_poin_malam, 0)
+  const totMalam = rawTotMalam !== undefined && rawTotMalam !== null
+    ? safeNumber(rawTotMalam, 0)
     : calcTotMalam;
 
   const normalizedPelanggaran: NormalizedPelanggaranKalori = {

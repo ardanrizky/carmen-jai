@@ -176,7 +176,9 @@ class PunishmentMonthlyController extends Controller
             $prevOrders = LaporanPunishmentCateringOrder::where('laporan_id', $existing->id)->get();
             foreach ($prevOrders as $o) {
                 $customOrders[$o->catering_id] = [(float)$o->jumlah_order_pagi, (float)$o->jumlah_order_malam];
-                $customKebersihan[$o->catering_id] = [$o->kebersihan_kondisi, $o->kebersihan_score];
+                if ($o->kebersihan_kondisi && $o->kebersihan_kondisi !== 'belum_dinilai') {
+                    $customKebersihan[$o->catering_id] = [$o->kebersihan_kondisi, $o->kebersihan_score];
+                }
             }
         }
 
